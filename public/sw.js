@@ -1,4 +1,4 @@
-const V='paskamer-1',F=['./','index.html','stijl.css','app.js','data.js','stijl.js','archivo.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',...Array.from({length:21},(_,i)=>`img/k${String(i+1).padStart(2,'0')}.webp`),...[1,2,3,4,5,6].map(i=>`img/s${i}.webp`)];
+const V='paskamer-1',F=['./','stijl.css','app.js','data.js','stijl.js','archivo.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',...Array.from({length:21},(_,i)=>`img/k${String(i+1).padStart(2,'0')}.webp`),...[1,2,3,4,5,6].map(i=>`img/s${i}.webp`)];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('paskamer-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
