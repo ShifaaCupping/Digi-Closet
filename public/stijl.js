@@ -71,7 +71,7 @@ export function score(o, ctx = {}) {
     if (o.top.summer && ctx.temp < 16) s -= 9;
   }
   if (ctx.rain >= 50) {
-    if (o.schoen.suede) { s -= 13; n.push([-9, `${ctx.rain}% kans op regen: laat suède schoenen staan.`]); }
+    if (o.schoen.suede) { s -= 13; n.push([-9, 'Kans op regen: laat suède schoenen staan.']); }
     if (lab(o.broek.hex).L > 85) { s -= 5; n.push([-5, 'Lichte broek en regen is een risico.']); }
   }
   if (ctx.today) for (const p of [o.top, o.broek]) { const nu = ctx.today.getTime(), dd = p.worn.map(l => (nu - new Date(l + 'T12:00')) / 864e5).filter(d => d > .55); if (dd.length && Math.min(...dd) < 3.5) s -= 9; }

@@ -19,12 +19,21 @@ const by = id => S.items.find(p => p.id === id);
 /* weer */
 let W = null;
 const om = 'https://api.open-meteo.com/v1/forecast?';
+const haal = async (u, ms = 6000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+// Tweede bron: MET Norway, tot ongeveer 9 dagen vooruit
+async function met(lat, lon) {
+  const t = (await haal(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+lat).toFixed(2)}&lon=${(+lon).toFixed(2)}`, 9000)).properties.timeseries, dagen = {};
+  const voelt = d => { const T = d.air_temperature; return T + .33 * d.relative_humidity / 100 * 6.105 * Math.exp(17.27 * T / (237.7 + T)) - .7 * d.wind_speed - 4; };
+  for (const x of t) { const k = day(new Date(x.time)), g = dagen[k] ||= { t: -99, mm: 0 }; g.t = Math.max(g.t, voelt(x.data.instant.details)); g.mm += (x.data.next_1_hours || x.data.next_6_hours)?.details?.precipitation_amount || 0; }
+  return { nu: voelt(t[0].data.instant.details), dagen };
+}
+const natheid = mm => mm >= 2 ? 60 : mm >= .5 ? 30 : 0;
 async function weer() {
   const { n, lat, lon } = S.plaats;
   try {
-    const r = await fetch(`${om}latitude=${lat}&longitude=${lon}&current=apparent_temperature&daily=precipitation_probability_max,apparent_temperature_max&timezone=auto&forecast_days=1`); if (!r.ok) throw 0;
-    const j = await r.json(); W = { temp: (j.current.apparent_temperature + j.daily.apparent_temperature_max[0]) / 2, now: j.current.apparent_temperature, rain: j.daily.precipitation_probability_max[0] ?? 0 };
-    $('wt').textContent = Math.round(W.now) + '°'; $('wx').textContent = `${n}, ${W.rain >= 50 ? `${W.rain}% kans op regen` : W.rain >= 20 ? 'misschien een bui' : 'droog'}`;
+    try { const j = await haal(`${om}latitude=${lat}&longitude=${lon}&current=apparent_temperature&daily=precipitation_probability_max,apparent_temperature_max&timezone=auto&forecast_days=1`); W = { temp: (j.current.apparent_temperature + j.daily.apparent_temperature_max[0]) / 2, now: j.current.apparent_temperature, rain: j.daily.precipitation_probability_max[0] ?? 0 }; }
+    catch { const m = await met(lat, lon), d = m.dagen[day()] || Object.values(m.dagen)[0]; W = { temp: (m.nu + d.t) / 2, now: m.nu, rain: natheid(d.mm), schat: true }; }
+    $('wt').textContent = Math.round(W.now) + '°'; $('wx').textContent = `${n}, ${W.rain >= 50 ? (W.schat ? 'regen verwacht' : `${W.rain}% kans op regen`) : W.rain >= 20 ? 'misschien een bui' : 'droog'}`;
   } catch { W = null; $('wt').textContent = ''; $('wx').textContent = `${n}, geen weer beschikbaar`; }
 }
 const ctx = () => ({ occ: S.occ, today: new Date(), temp: W?.temp, rain: W?.rain ?? 0, jas: S.items.some(p => p.cat === 'Jassen' && !p.ordered) });
@@ -182,7 +191,7 @@ function tekenAdvies() {
 $('advies').onclick = e => { const b = e.target.closest('[data-it]'); if (b) detail(b.dataset.it); };
 
 /* koffer */
-async function zoekPlaats(q) { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl`); const j = await r.json(), p = j.results?.[0]; return p ? { n: p.name, land: p.country, lat: p.latitude, lon: p.longitude } : null; }
+async function zoekPlaats(q) { const j = await haal(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl`, 9000), p = j.results?.[0]; return p ? { n: p.name, land: p.country, lat: p.latitude, lon: p.longitude } : null; }
 function tekenKoffer() {
   const t = S.trip, m = new Date(); m.setDate(m.getDate() + 7);
   $('koffer').innerHTML = `<div class="pg"><h2>${t ? E(t.n) : 'Waar ga je heen?'}</h2>${t ? `<p style="margin:10px 0 4px;max-width:58ch">${nl(new Date(t.van + 'T12:00'), { day: 'numeric', month: 'long' })}, ${t.dagen.length} ${t.dagen.length === 1 ? 'dag' : 'dagen'}. ${E(t.weer)}</p><div class="rowx" style="margin-top:16px">${t.dagen.map((d, i) => `<div>${kaart(d) || '<p>Een stuk van deze look is weg.</p>'}<p style="margin-top:6px;font-size:14px">Dag ${i + 1}${d.t != null ? `, ${d.t}°` : ''}</p></div>`).join('')}</div>
@@ -194,12 +203,13 @@ function tekenKoffer() {
 async function pak(stad, van, n, occ) {
   const p = await zoekPlaats(stad); if (!p) return toast('Deze stad vind ik niet. Probeer een andere spelling.');
   const a = new Date(van + 'T12:00'), z = new Date(a); z.setDate(z.getDate() + n - 1); const dv = Math.round((z - new Date()) / 864e5); let T = [], R = [], tekst;
-  const vraag = async (u, x, y) => { const r = await fetch(`${u}latitude=${p.lat}&longitude=${p.lon}&daily=apparent_temperature_max,${u === om ? 'precipitation_probability_max' : 'precipitation_sum'}&timezone=auto&start_date=${day(x)}&end_date=${day(y)}`); if (!r.ok) throw 0; return (await r.json()).daily; };
-  if (dv <= 14 && a >= new Date(new Date().setHours(0, 0, 0, 0))) { const d = await vraag(om, a, z); T = d.apparent_temperature_max; R = d.precipitation_probability_max; tekst = `Verwacht: ${Math.round(Math.min(...T))} tot ${Math.round(Math.max(...T))}°${R.some(x => x >= 50) ? ', met kans op regen' : ', vooral droog'}.`; }
+  const vraag = async (u, x, y) => { return (await haal(`${u}latitude=${p.lat}&longitude=${p.lon}&daily=apparent_temperature_max,${u === om ? 'precipitation_probability_max' : 'precipitation_sum'}&timezone=auto&start_date=${day(x)}&end_date=${day(y)}`, 9000)).daily; };
+  if (dv <= 14 && a >= new Date(new Date().setHours(0, 0, 0, 0))) { let d; try { d = await vraag(om, a, z); T = d.apparent_temperature_max; R = d.precipitation_probability_max; }
+    catch (e) { const m = await met(p.lat, p.lon); for (let i = 0; i < n; i++) { const q = new Date(a); q.setDate(q.getDate() + i); const g = m.dagen[day(q)]; if (!g) { if (!i) throw e; break; } T.push(g.t); R.push(natheid(g.mm)); } } tekst = `Verwacht: ${Math.round(Math.min(...T))} tot ${Math.round(Math.max(...T))}°${R.some(x => x >= 50) ? ', met kans op regen' : ', vooral droog'}.`; }
   else { const x = new Date(a), y = new Date(z); do { x.setFullYear(x.getFullYear() - 1); y.setFullYear(y.getFullYear() - 1); } while (y > new Date(Date.now() - 7 * 864e5)); const d = await vraag('https://archive-api.open-meteo.com/v1/archive?', x, y); T = d.apparent_temperature_max; R = d.precipitation_sum.map(v => v > 2 ? 60 : 10); tekst = `Voor een verwachting is het te vroeg. Een jaar eerder was het ${Math.round(Math.min(...T))} tot ${Math.round(Math.max(...T))}°.`; }
   // greedy: elke dag de beste look, met voorkeur voor wat al in de koffer zit
   const in_ = new Set(), tel = {}, dagen = [], maxB = Math.ceil(n / 3) + 1, items = S.items.filter(x => !x.ordered).map(x => ({ ...x, wash: false }));
-  for (let i = 0; i < n; i++) { const c = { occ, temp: T[i] ?? T[0], rain: R[i] ?? 0 }; let best, bs = -1e9;
+  for (let i = 0; i < n; i++) { const c = { occ, temp: T[i] ?? T.at(-1), rain: R[i] ?? 0 }; let best, bs = -1e9;
     for (const o of looks(items, c)) { let s = o.s; const nb = [...in_].filter(id => SLOT[by(id).cat] === 'broek').length, ns = [...in_].filter(id => SLOT[by(id).cat] === 'schoen').length;
       if (!in_.has(o.broek.id)) s -= nb >= maxB ? 60 : i ? 9 : 0; if (!in_.has(o.schoen.id)) s -= ns >= 2 ? 80 : i ? 14 : 0; if (o.laag && !in_.has(o.laag.id)) s -= 5;
       s -= (tel[o.top.id] || 0) * 22 + (dagen.at(-1)?.ids.broek === o.broek.id ? 7 : 0) + (tel[key(o)] || 0) * 40; if (s > bs) { bs = s; best = o; } }
