@@ -33,7 +33,7 @@ async function weer() {
   try {
     try { const j = await haal(`${om}latitude=${lat}&longitude=${lon}&current=apparent_temperature&daily=precipitation_probability_max,apparent_temperature_max&timezone=auto&forecast_days=1`); W = { temp: (j.current.apparent_temperature + j.daily.apparent_temperature_max[0]) / 2, now: j.current.apparent_temperature, rain: j.daily.precipitation_probability_max[0] ?? 0 }; }
     catch { const m = await met(lat, lon), d = m.dagen[day()] || Object.values(m.dagen)[0]; W = { temp: (m.nu + d.t) / 2, now: m.nu, rain: natheid(d.mm), schat: true }; }
-    $('wt').textContent = Math.round(W.now) + '°'; $('wx').textContent = `${n}, ${W.rain >= 50 ? (W.schat ? 'regen verwacht' : `${W.rain}% kans op regen`) : W.rain >= 20 ? 'misschien een bui' : 'droog'}`;
+    $('wt').textContent = Math.round(W.now) + '°'; $('wx').textContent = `gevoel in ${n}, ${W.rain >= 50 ? (W.schat ? 'regen verwacht' : `${W.rain}% kans op regen`) : W.rain >= 20 ? 'misschien een bui' : 'droog'}`;
   } catch { W = null; $('wt').textContent = ''; $('wx').textContent = `${n}, geen weer beschikbaar`; }
 }
 const ctx = () => ({ occ: S.occ, today: new Date(), temp: W?.temp, rain: W?.rain ?? 0, jas: S.items.some(p => p.cat === 'Jassen' && !p.ordered) });
@@ -191,7 +191,13 @@ function tekenAdvies() {
 $('advies').onclick = e => { const b = e.target.closest('[data-it]'); if (b) detail(b.dataset.it); };
 
 /* koffer */
-async function zoekPlaats(q) { const j = await haal(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl`, 9000), p = j.results?.[0]; return p ? { n: p.name, land: p.country, lat: p.latitude, lon: p.longitude } : null; }
+async function zoekPlaats(q) {
+  for (const taal of ['nl', 'en', 'fr']) { // plaatsnamen verschillen per taal: Marrakesh, Marrakech
+    const j = await haal(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=${taal}`, 9000), p = j.results?.[0];
+    if (p) return { n: taal === 'nl' ? p.name : cap(q), land: p.country, lat: p.latitude, lon: p.longitude };
+  }
+  return null;
+}
 function tekenKoffer() {
   const t = S.trip, m = new Date(); m.setDate(m.getDate() + 7);
   $('koffer').innerHTML = `<div class="pg"><h2>${t ? E(t.n) : 'Waar ga je heen?'}</h2>${t ? `<p style="margin:10px 0 4px;max-width:58ch">${nl(new Date(t.van + 'T12:00'), { day: 'numeric', month: 'long' })}, ${t.dagen.length} ${t.dagen.length === 1 ? 'dag' : 'dagen'}. ${E(t.weer)}</p><div class="rowx" style="margin-top:16px">${t.dagen.map((d, i) => `<div>${kaart(d) || '<p>Een stuk van deze look is weg.</p>'}<p style="margin-top:6px;font-size:14px">Dag ${i + 1}${d.t != null ? `, ${d.t}°` : ''}</p></div>`).join('')}</div>
