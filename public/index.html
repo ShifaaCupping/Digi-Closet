@@ -5,11 +5,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Paskamer">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="stijl.css"></head>
-<body data-tab="passen">
+<body data-tab="passen" class="kies">
+<section id="wie" aria-label="Kies je kast"><h1>Wie past er?</h1><div id="wl"></div></section>
 <main>
 <section id="passen" aria-label="Passen">
   <div id="stage">
-    <div class="top"><button id="weer" class="weer" aria-label="Plaats wijzigen"><b id="wt">–°</b><span id="wx">Weer laden</span></button><button id="inst" class="pill" hidden>Zet op startscherm</button></div>
+    <div class="top"><button id="weer" class="weer" aria-label="Plaats wijzigen"><b id="wt">–°</b><span id="wx">Weer laden</span></button><div class="tr"><button id="inst" class="pill" hidden>Installeer</button><button id="ik" class="av" aria-label="Wissel van persoon"></button></div></div>
     <div id="num" aria-hidden="true"></div>
     <div id="lay"></div>
   </div>
