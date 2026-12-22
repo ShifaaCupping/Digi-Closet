@@ -25,6 +25,8 @@ async function met(lat, lon) {
   const t = (await haal(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${(+lat).toFixed(2)}&lon=${(+lon).toFixed(2)}`, 9000)).properties.timeseries, dagen = {};
   const voelt = d => { const T = d.air_temperature; return T + .33 * d.relative_humidity / 100 * 6.105 * Math.exp(17.27 * T / (237.7 + T)) - .7 * d.wind_speed - 4; };
   for (const x of t) { const k = day(new Date(x.time)), g = dagen[k] ||= { t: -99, mm: 0 }; g.t = Math.max(g.t, voelt(x.data.instant.details)); g.mm += (x.data.next_1_hours || x.data.next_6_hours)?.details?.precipitation_amount || 0; }
+  // latere dagen zonder meting overdag geven een te lage temperatuur: weglaten
+  const overdag = new Set(t.filter(x => { const u = new Date(x.time).getHours(); return u >= 10 && u <= 17; }).map(x => day(new Date(x.time)))); for (const k in dagen) if (k !== day() && !overdag.has(k)) delete dagen[k];
   return { nu: voelt(t[0].data.instant.details), dagen };
 }
 const natheid = mm => mm >= 2 ? 60 : mm >= .5 ? 30 : 0;
