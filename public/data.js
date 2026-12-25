@@ -1,6 +1,14 @@
 // Startkast. f = netheid 1-4, w = warmte 0-5
-export const CATS = ['Shirts', 'Truien', 'Overhemden', 'Overshirts', 'Jassen', 'Broeken', 'Korte broeken', 'Schoenen', 'Accessoires'];
-export const SLOT = { Shirts: 'top', Truien: 'top', Overhemden: 'top', Overshirts: 'laag', Jassen: 'laag', Broeken: 'broek', 'Korte broeken': 'broek', Schoenen: 'schoen', Accessoires: null };
+export const CATS = ['Shirts', 'Truien', 'Overhemden', 'Overshirts', 'Jassen', 'Broeken', 'Korte broeken', 'Rokken', 'Jurken', 'Traditioneel', 'Schoenen', 'Accessoires'];
+// Plek in een outfit. 'een' = één lang stuk (jurk, thobe): vervangt top en broek.
+export const SLOT = { Shirts: 'top', Truien: 'top', Overhemden: 'top', Overshirts: 'laag', Jassen: 'laag', Broeken: 'broek', 'Korte broeken': 'broek', Rokken: 'broek', Jurken: 'een', Traditioneel: 'een', Schoenen: 'schoen', Accessoires: null };
+export const STATUS = { ok: 'Beschikbaar', was: 'In de was', stomerij: 'Stomerij of reparatie', uitgeleend: 'Uitgeleend', besteld: 'Besteld' };
+export const SEIZOEN = ['Lente', 'Zomer', 'Herfst', 'Winter'];
+export const GELEGENHEID = ['Casual', 'Werk', 'Sport', 'Feest'];
+// Kleurgroepen voor filter en statistiek: [naam, herkenning, staal]
+export const KLEUREN = [['Zwart en antraciet', /zwart|antraciet/, '#2b2b2d'], ['Grijs', /grijs|zilver/, '#a4a4a9'], ['Wit en crème', /wit|cr[eè]me|ecru/, '#efeae0'], ['Beige en bruin', /beige|taupe|camel|bruin|khaki|zand|cognac/, '#a88a6c'], ['Blauw', /blauw|navy|denim/, '#4c6784'], ['Groen', /groen|olijf/, '#6b7a55'], ['Rood en roze', /rood|bordeaux|roze/, '#b4545e'], ['Geel en oranje', /geel|oranje|goud/, '#e0a23c'], ['Paars', /paars|lila/, '#8a78b8']];
+// Uitgangswaarden per soort: [enkelvoud, het-woord, netheid, warmte]
+export const SOORT = { Shirts: ['shirt', 1, 2, 1], Truien: ['trui', 0, 2, 4], Overhemden: ['overhemd', 1, 3, 2], Overshirts: ['overshirt', 1, 2, 2], Jassen: ['jas', 0, 2, 5], Broeken: ['broek', 0, 2, 1], 'Korte broeken': ['korte broek', 0, 1, 1], Rokken: ['rok', 0, 2, 1], Jurken: ['jurk', 0, 3, 1], Traditioneel: ['thobe', 0, 3, 2], Schoenen: ['schoenen', 0, 2, 1], Accessoires: ['accessoire', 1, 2, 1] };
 const i = (id, name, cat, color, hex, f, w, x = {}) => ({ id, name, cat, color, hex, f, w, img: `img/${id}.webp`, wash: false, ordered: false, price: null, worn: [], ...x });
 export const START = [
   i('k01', 'Wit basic T-shirt', 'Shirts', 'wit', '#ececee', 2, 1),
@@ -62,4 +70,4 @@ export const SHOPS = [
   ['Uniqlo', g('uniqlo.com/nl')],
 ];
 export const stockx = q => `https://stockx.com/search?s=${encodeURIComponent(q)}`;
-export const PAPER = ['#e0644a', '#94c3e3', '#f1c851', '#7fc3a0', '#f2a9bf', '#f0934e', '#b9b0e6'];
+export const PAPER = { rustig: ['#d8d4cd', '#cfd5d8', '#cdd3cc', '#dccfc4', '#cdced8', '#d3cbbd'], kleurrijk: ['#e0644a', '#94c3e3', '#f1c851', '#7fc3a0', '#f2a9bf', '#f0934e', '#b9b0e6'] };

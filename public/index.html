@@ -1,31 +1,33 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><title>Paskamer</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f1c851">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#151413">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Paskamer">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="stijl.css"></head>
 <body data-tab="passen" class="kies">
 <section id="wie" aria-label="Kies je kast"><h1>Wie past er?</h1><div id="wl"></div></section>
 <main>
-<section id="passen" aria-label="Passen">
+<section id="passen" aria-label="Passen"><div class="voor">
   <div id="stage">
-    <div class="top"><button id="weer" class="weer" aria-label="Plaats wijzigen"><b id="wt">–°</b><span id="wx">Weer laden</span></button><div class="tr"><button id="inst" class="pill" hidden>Installeer</button><button id="ik" class="av" aria-label="Wissel van persoon"></button></div></div>
+    <div class="top"><button id="weer" class="weer" aria-label="Weer instellen"><b id="wt">–°</b><span id="wx">Weer laden</span></button><div class="tr"><button id="inst" class="pill" hidden>Installeer</button><button id="ik" class="av" aria-label="Wissel van persoon"></button></div></div>
     <div id="num" aria-hidden="true"></div>
     <div id="lay"></div>
   </div>
   <div id="info">
     <div class="chips" id="occ" role="group" aria-label="Gelegenheid"></div>
-    <h1 id="ttl"></h1><div id="adv"></div>
-    <div class="acts"><button id="nw" class="ink">Andere look</button><button id="dr" class="line">Draag ik</button><button id="bw" class="ico" aria-label="Look bewaren"></button><button id="sh" class="ico" aria-label="Look delen"></button></div>
-  </div>
+    <div class="tk"><h1 id="ttl"></h1><div class="tki" id="tki"><button id="bw" class="ico" aria-label="Outfit bewaren"></button><button id="sh" class="ico" aria-label="Outfit delen"></button></div></div><div id="adv"></div>
+    <div class="acts" id="acts"><button id="nw" class="ink">Andere look</button><button id="dr" class="line">Vandaag gedragen</button></div>
+  </div></div>
+  <div id="verg" hidden></div>
 </section>
 <section id="kast" hidden aria-label="Kast"></section>
-<section id="advies" hidden aria-label="Advies"></section>
+<section id="inzicht" hidden aria-label="Inzicht"></section>
 <section id="koffer" hidden aria-label="Koffer"></section>
 </main>
-<nav aria-label="Onderdelen"><button data-t="passen">Passen</button><button data-t="kast">Kast</button><button data-t="advies">Advies</button><button data-t="koffer">Koffer</button></nav>
+<nav aria-label="Onderdelen"><button data-t="passen">Passen</button><button data-t="kast">Kast</button><button data-t="inzicht">Inzicht</button><button data-t="koffer">Koffer</button></nav>
 <dialog id="dlg"><div class="grab"><button id="dx" aria-label="Sluiten">Sluit</button></div><div id="db"></div></dialog>
+<div id="slp" aria-hidden="true">Laat los om toe te voegen</div>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body></html>
