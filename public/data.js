@@ -71,3 +71,9 @@ export const SHOPS = [
 ];
 export const stockx = q => `https://stockx.com/search?s=${encodeURIComponent(q)}`;
 export const PAPER = { rustig: ['#d8d4cd', '#cfd5d8', '#cdd3cc', '#dccfc4', '#cdced8', '#d3cbbd'], kleurrijk: ['#e0644a', '#94c3e3', '#f1c851', '#7fc3a0', '#f2a9bf', '#f0934e', '#b9b0e6'] };
+
+export const REDEN = { versleten: 'Versleten', kapot: 'Kapot', maat: 'Past niet meer', kleur: 'Verkeerde kleur' };
+// Silhouetten voor suggesties, per plek in de outfit
+export const VORM = { laag: 'M27 14 38 9h24l11 5 14 14 6 52-13 3-5-32v38H25V51l-5 32-13-3 6-52z M50 10v79', top: 'M30 15 40 10q10 7 20 0l10 5 16 14 6 46-12 3-6-26v35H26V52l-6 26-12-3 6-46z', broek: 'M30 8h40l8 84H57L50 34l-7 58H22z', schoen: 'M10 40q14 8 24-6l10 2q12 16 34 20 14 3 13 14H9q-3-16 1-30z M9 70h83v7H9z', een: 'M34 8q16 8 32 0l16 14-6 22-9-4 8 54H25l8-54-9 4-6-22z' };
+// Kleuren om uit te kiezen bij "iets beters": [kleur, verbogen, hex, ook als jeans]
+export const VARIANT = [['wit', 'witte', '#efefee'], ['crème', 'crème', '#ebe1d0'], ['beige', 'beige', '#cdb99c'], ['camel', 'camel', '#b08a60'], ['taupe', 'taupe', '#958276'], ['donkerbruin', 'donkerbruine', '#4a3226'], ['olijfgroen', 'olijfgroene', '#5c6047'], ['bordeaux', 'bordeaux', '#5a1f2b'], ['lichtblauw', 'lichtblauwe', '#a3b7cc', 1], ['blauw', 'blauwe', '#435b71', 1], ['navy', 'navy', '#2a2f40', 1], ['grijs', 'grijze', '#9a9a9f', 1], ['antraciet', 'antraciet', '#38383b', 1], ['zwart', 'zwarte', '#1d1d1f', 1]];

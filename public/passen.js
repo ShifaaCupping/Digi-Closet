@@ -1,5 +1,6 @@
 // Passen: outfit van vandaag, zelf samenstellen, bewaren, dragen, delen en vergeten stukken.
 import { PAPER, SLOT, GELEGENHEID } from './data.js';
+import { CONFIG } from './config.js';
 import { looks, score, beter, bySlot, pieces, key, dE, plaats, beschikbaar, seizoenNu } from './stijl.js';
 import { $, E, cap, day, st, by, src, ic, uid, stil, toast, sheet, sluit, ga, save, gewijzigd, draagLook, laatst, dagenGeleden, scherm } from './kern.js';
 
@@ -21,12 +22,12 @@ export function kies(eerste, must) {
 export function style(p) { if (!beschikbaar(p)) return toast('Dit stuk is nu niet beschikbaar.'); if (!looks(st.S.items, {}, p).length) return toast('Hiervoor mist nog een top, broek of paar schoenen.'); seen = []; if (st.S.occ !== 'Alles' && !p.occ.includes(st.S.occ)) st.S.occ = 'Alles'; ga('passen'); kies(false, p); }
 
 export const ids = o => ({ top: o.top.id, laag: o.laag?.id, broek: o.broek?.id, schoen: o.schoen.id });
-export function uitIds(i) { const o = { top: by(i.top) || null, laag: i.laag && by(i.laag) || null, broek: i.broek && by(i.broek) || null, schoen: by(i.schoen) || null }; return o.top && o.schoen && (o.broek || SLOT[o.top.cat] === 'een') ? o : null; }
+export function uitIds(i, zoek = by) { const o = { top: zoek(i.top) || null, laag: i.laag && zoek(i.laag) || null, broek: i.broek && zoek(i.broek) || null, schoen: zoek(i.schoen) || null }; return o.top && o.schoen && (o.broek || SLOT[o.top.cat] === 'een') ? o : null; }
 export const uitSleutel = k => { const [top, laag, broek, schoen] = String(k).split('|'); return uitIds({ top, laag, broek, schoen }); };
 export const papier = o => { const l = (PAPER[st.S.kleur] || PAPER.rustig).map(c => [Math.min(...pieces(o).map(p => dE(c, p.hex))), c]).sort((a, b) => b[0] - a[0]), ok = l.filter(x => x[0] > 27), z = ok.length > 1 ? ok : l.slice(0, 3); return z[[...key(o)].reduce((a, c) => a * 33 + c.charCodeAt(0) >>> 0, 5) % z.length][1]; };
 export const naam = o => !o.broek ? cap(o.top.name) : o.top.color === o.broek.color ? `Alles ${o.top.color}` : `${cap(o.top.color)} op ${o.broek.color}`;
 /** Kleine outfitkaart; tikken opent de look. */
-export function kaart(i, titel) { const o = uitIds(i); if (!o) return ''; return `<button class="lk" style="--c:${papier(o)}" data-lk="${E(key(o))}" aria-label="${E(titel || naam(o))}">${[[o.top, 't'], [o.broek, 'b'], [o.schoen, 's'], [o.laag, 'l']].filter(x => x[0]).map(([p, c]) => `<img class="${c}" src="${E(src(p))}" alt="" loading="lazy">`).join('')}<b>${score(o).s}</b></button>`; }
+export function kaart(i, titel, zoek) { const o = uitIds(i, zoek); if (!o) return ''; return `<button class="lk" style="--c:${papier(o)}" data-lk="${E(key(o))}" aria-label="${E(titel || naam(o))}">${[[o.top, 't'], [o.broek, 'b'], [o.schoen, 's'], [o.laag, 'l']].filter(x => x[0]).map(([p, c]) => `<img class="${c}" src="${E(src(p))}" alt="" loading="lazy">`).join('')}<b>${score(o).s}</b></button>`; }
 export function openLook(k) { const o = uitSleutel(k); if (!o) return toast('Een stuk van deze look is weg.'); st.O = o; ga('passen'); }
 export const zetPapier = c => { document.documentElement.style.setProperty('--paper', c); document.querySelector('meta[name=theme-color]').content = c; };
 
@@ -38,10 +39,10 @@ export function teken(fris) {
   const volledig = ['top', 'broek', 'schoen'].every(s => bySlot(S.items, s).length) || (bySlot(S.items, 'een').length && bySlot(S.items, 'schoen').length);
   $('info').hidden = !O && !volledig; $('acts').hidden = $('tki').hidden = !O; tekenVergeten();
   if (!O) {
-    zetPapier(st.ik[S.kleur] || st.ik.rustig); $('num').textContent = ''; $('lay').className = '';
+    zetPapier(CONFIG.achtergrond[S.kleur] || CONFIG.achtergrond.rustig); $('num').textContent = ''; $('lay').className = '';
     const bron = volledig ? kiesbaar() : S.items, mist = [['top', 'een top'], ['broek', 'een broek'], ['schoen', 'schoenen']].filter(([s]) => !bySlot(bron, s).length).map(x => x[1]);
     $('ttl').textContent = volledig ? `Geen look voor ${S.occ.toLowerCase()}` : ''; $('adv').innerHTML = '';
-    $('lay').innerHTML = `<div class="leeg"><h2>${volledig ? 'Hier mist iets' : `Hoi ${E(st.ik.n)}`}</h2><p>${volledig ? `Er is nog niets beschikbaar dat bij ${S.occ.toLowerCase()} hoort: ${mist.join(' en ')}. Je past de gelegenheid aan bij het kledingstuk zelf.` : S.items.length ? `Voor een look mist nog ${mist.join(' en ')}, of het is nu niet beschikbaar.` : 'Je kast is nog leeg. Voeg een top, een broek en schoenen toe, dan maakt de app je eerste look.'}</p><button class="ink" id="vul">Naar mijn kast</button></div>`;
+    $('lay').innerHTML = `<div class="leeg"><h2>${volledig ? 'Hier mist iets' : `Hoi ${E(CONFIG.naam)}`}</h2><p>${volledig ? `Er is nog niets beschikbaar dat bij ${S.occ.toLowerCase()} hoort: ${mist.join(' en ')}. Je past de gelegenheid aan bij het kledingstuk zelf.` : S.items.length ? `Voor een look mist nog ${mist.join(' en ')}, of het is nu niet beschikbaar.` : 'Je kast is nog leeg. Voeg een top, een broek en schoenen toe, dan maakt de app je eerste look.'}</p><button class="ink" id="vul">Naar mijn kast</button></div>`;
     $('vul').onclick = () => ga('kast'); return;
   }
   zetPapier(papier(O));

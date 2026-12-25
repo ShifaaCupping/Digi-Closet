@@ -12,16 +12,16 @@ export async function met(lat, lon) {
   return { nu: voelt(t[0].data.instant.details), dagen };
 }
 export const natheid = mm => mm >= 2 ? 60 : mm >= .5 ? 30 : 0;
-/** Haalt het weer op; gebruikt het alleen als dezelfde persoon nog kijkt. */
+/** Haalt het weer op en zet het in beeld. */
 export async function weer() {
-  const { S, ik: van } = st, { n, lat, lon } = S.plaats; let W_ = null;
+  const S = st.S, { n, lat, lon } = S.plaats; let W_ = null;
   if (S.weerHand) { $('wt').textContent = S.weerHand.temp + '°'; $('wx').textContent = `zelf ingesteld, ${S.weerHand.rain ? 'regen' : 'droog'}`; return; }
   try {
     try { const j = await haal(`${om}latitude=${lat}&longitude=${lon}&current=apparent_temperature&daily=precipitation_probability_max,apparent_temperature_max&timezone=auto&forecast_days=1`); W_ = { temp: (j.current.apparent_temperature + j.daily.apparent_temperature_max[0]) / 2, now: j.current.apparent_temperature, rain: j.daily.precipitation_probability_max[0] ?? 0 }; }
     catch { const m = await met(lat, lon), d = m.dagen[day()] || Object.values(m.dagen)[0]; W_ = { temp: (m.nu + d.t) / 2, now: m.nu, rain: natheid(d.mm), schat: true }; }
-    if (van !== st.ik) return; const W = st.W = W_;
+    if (S !== st.S) return; const W = st.W = W_;
     $('wt').textContent = Math.round(W.now) + '°'; $('wx').textContent = `gevoel in ${n}, ${W.rain >= 50 ? (W.schat ? 'regen verwacht' : `${W.rain}% kans op regen`) : W.rain >= 20 ? 'misschien een bui' : 'droog'}`;
-  } catch { if (van !== st.ik) return; st.W = null; $('wt').textContent = ''; $('wx').textContent = `${n}, geen weer beschikbaar`; }
+  } catch { if (S !== st.S) return; st.W = null; $('wt').textContent = ''; $('wx').textContent = `${n}, geen weer beschikbaar`; }
 }
 /** @returns {{n:string, land:string, lat:number, lon:number}|null} */
 export async function zoekPlaats(q) {

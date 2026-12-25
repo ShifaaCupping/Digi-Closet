@@ -5,7 +5,7 @@ import { $, E, day, datum, st, by, src, ic, uid, opt, toast, sheet, sluit, scher
 import { kaart, openLook, ids, uitIds } from './passen.js';
 import { om, haal, met, natheid, zoekPlaats, HAND } from './weer.js';
 
-let open = null; export const herstelKoffer = () => { open = null; };
+let open = null;
 const klaar = t => { const l = [...t.lijst.filter(x => by(x.id)), ...t.extra]; return [l.filter(x => x.ok).length, l.length]; };
 const wanneer = t => `${t.van ? `${datum(t.van, { day: 'numeric', month: 'long' })}, ` : ''}${t.dagen.length} ${t.dagen.length === 1 ? 'dag' : 'dagen'}`;
 function teken() { const t = st.S.trips.find(x => x.id === open); t ? tekenReis(t) : tekenLijst(); }
@@ -40,7 +40,7 @@ async function reisweer({ stad, hand, van, n }) {
   return { T, R, tekst, plek: p.n };
 }
 async function pak(v) {
-  const wie = st.ik, w = await reisweer(v); if (st.ik !== wie) return; if (!w) return toast('Deze stad vind ik niet. Probeer een andere spelling.');
+  const w = await reisweer(v); if (!w) return toast('Deze stad vind ik niet. Probeer een andere spelling.');
   const { T, R } = w, { n, occ } = v, S = st.S, passend = S.items.filter(x => !['besteld', 'uitgeleend'].includes(x.status) && (occ === 'Alles' || x.occ.includes(occ))).map(x => ({ ...x, status: 'ok' }));
   // greedy: elke dag de beste look, met voorkeur voor wat al in de koffer zit
   const in_ = new Set(), tel = {}, dagen = [], maxB = Math.ceil(n / 3) + 1, soort = id => SLOT[by(id).cat];

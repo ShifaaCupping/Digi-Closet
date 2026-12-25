@@ -1,5 +1,6 @@
 // Kern: gedeelde staat, datamodel, opslag (IndexedDB) en kleine hulpjes. Zie docs/ARCHITECTUUR.md.
-import { START, CATS, SLOT, STATUS, SOORT, KLEUREN } from './data.js';
+import { CATS, SLOT, STATUS, SOORT, KLEUREN, REDEN } from './data.js';
+import { CONFIG } from './config.js';
 
 export const $ = i => document.getElementById(i);
 export const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -10,20 +11,18 @@ export const eur = (v, o) => v.toLocaleString('nl-NL', { style: 'currency', curr
 export const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const stil = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const opt = (l, v) => l.map(([k, t]) => `<option value="${E(k)}" ${k == v ? 'selected' : ''}>${E(t)}</option>`).join('');
-const IC = { hart: 'M12 20s-7.5-4.600-7.500-10A4.300 4.300 0 0 1 12 7.200 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z', deel: 'M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7', plus: 'M12 5v14M5 12h14', weg: 'M6 6l12 12M18 6 6 18' };
+const IC = { hart: 'M12 20s-7.5-4.600-7.500-10A4.300 4.300 0 0 1 12 7.200 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z', deel: 'M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7', plus: 'M12 5v14M5 12h14', weg: 'M6 6l12 12M18 6 6 18', pijl: 'M9 5l7 7-7 7' };
 export const ic = n => `<svg class="i" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 let tt; export const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3200); };
 
 /* ---------- staat ---------- */
-// Ayman houdt de sleutel van voor de profielen, zodat zijn kast bewaard blijft.
-export const WIE = [
-  { id: 'ayman', n: 'Ayman', k: 'state', rustig: '#d3cbbd', kleurrijk: '#f1c851', start: START },
-  { id: 'ilias', n: 'Ilias', k: 'state:ilias', rustig: '#cfd5d8', kleurrijk: '#94c3e3', start: [] },
-  { id: 'ismail', n: 'Ismail', k: 'state:ismail', rustig: '#cdd3cc', kleurrijk: '#7fc3a0', start: [] },
-];
-/** ik = gekozen persoon, S = diens kast, O = look op het podium, W = weer van vandaag */
-export const st = { ik: null, S: null, O: null, W: null };
+/** S = de kast, O = look op het podium, W = weer van vandaag */
+export const st = { S: null, O: null, W: null };
 export const by = id => st.S.items.find(p => p.id === id);
+/** Ook stukken die naar het archief zijn, voor het dagboek. */
+export const ooit = id => by(id) || st.S.archief.find(p => p.id === id);
+/** Kosten per keer in beeld? */
+export const kpk = () => !CONFIG.kostenSchakelaar || st.S.kosten !== false;
 const url = {};
 export const src = p => p.blob ? url[p.blob] || '' : p.img || '';
 
@@ -43,26 +42,27 @@ export function normaliseer(p) {
   q.suede = /su[eè]de|nubuck/i.test(q.material); q.occ = lijst(p.occ, gelegenheidVoor(q));
   if (q.img && !/^img\/\w+\.webp$/.test(q.img)) delete q.img;
   if (q.blob && !/^b\w+$/.test(q.blob)) delete q.blob;
+  q.verv = p.verv && REDEN[p.verv.reden] ? { reden: p.verv.reden, wens: p.verv.wens === 'zelfde' ? 'zelfde' : 'beter', op: String(p.verv.op || '') } : null;
   for (const k of ['wash', 'ordered', 'summer']) delete q[k];
   return q;
 }
-const leeg = w => ({ v: 2, items: w.start, outfits: [], wearLogs: [], trips: [], plaats: { n: 'Den Haag', lat: 52.08, lon: 4.31 }, occ: 'Alles', weerHand: null, kleur: 'rustig' });
+const leeg = () => ({ v: 2, items: CONFIG.start, archief: [], kosten: true, outfits: [], wearLogs: [], trips: [], plaats: { n: 'Den Haag', lat: 52.08, lon: 4.31 }, occ: 'Alles', weerHand: null, kleur: 'rustig' });
 /** Zet versie 1 (looks, log, trip) om naar versie 2 (outfits, wearLogs, trips). */
-export function migreer(o, w) {
-  const n = { ...leeg(w), ...(o || {}) };
+export function migreer(o) {
+  const n = { ...leeg(), ...(o || {}) };
   if (o && o.v !== 2) {
     n.outfits = (o.looks || []).map(l => ({ id: uid(), k: l.k, ids: l.ids, name: '', at: l.at }));
     n.wearLogs = Object.entries(o.log || {}).map(([date, l]) => ({ id: uid(), date, items: l.ids, outfit: l.k }));
     n.trips = o.trip ? [{ id: uid(), ...o.trip }] : []; n.occ = 'Alles';
   }
   for (const k of ['looks', 'log', 'trip']) delete n[k];
-  n.v = 2; n.items = structuredClone(n.items).map(normaliseer);
+  n.v = 2; n.items = structuredClone(n.items).map(normaliseer); n.archief = structuredClone(Array.isArray(n.archief) ? n.archief : []).map(normaliseer);
   for (const k of ['outfits', 'wearLogs', 'trips']) if (!Array.isArray(n[k])) n[k] = [];
   return n;
 }
 /** worn staat niet in de opslag: het wordt altijd uit wearLogs berekend. */
 export function telDragen() {
-  const m = new Map(st.S.items.map(p => [p.id, (p.worn = [])]));
+  const m = new Map([...st.S.archief, ...st.S.items].map(p => [p.id, (p.worn = [])]));
   for (const l of [...st.S.wearLogs].sort((a, b) => a.date < b.date ? -1 : 1)) for (const id of new Set(l.items)) { const a = m.get(id); if (a && a.at(-1) !== l.date) a.push(l.date); }
 }
 export const cpw = p => p.price == null ? null : p.price / Math.max(1, p.worn.length);
@@ -75,17 +75,19 @@ export const kleurgroepen = c => { const l = KLEUREN.filter(([, r]) => r.test(St
 const idb = new Promise((r, j) => { const q = indexedDB.open('paskamer', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
 const tx = async (m, f) => { const d = await idb; return new Promise((r, j) => { const t = d.transaction('kv', m), q = f(t.objectStore('kv')); t.oncomplete = () => r(q?.result); t.onerror = t.onabort = () => j(t.error); }); };
 export const get = k => tx('readonly', s => s.get(k)), put = (k, v) => tx('readwrite', s => s.put(v, k)), del = k => tx('readwrite', s => s.delete(k));
+/** De kast zoals hij bewaard en geëxporteerd wordt. */
+export const kaal = () => { const z = l => l.map(({ worn, ...p }) => p); return { ...st.S, items: z(st.S.items), archief: z(st.S.archief) }; };
 /** Direct in beeld, op de achtergrond bewaard. */
-export const save = () => put(st.ik.k, { ...st.S, items: st.S.items.map(({ worn, ...p }) => p) }).catch(() => toast('Opslaan lukt niet. Is er nog ruimte op je telefoon?'));
+export const save = () => put(CONFIG.opslag, kaal()).catch(() => toast('Opslaan lukt niet. Is er nog ruimte op je telefoon?'));
 let teller = 0; export const versie = () => teller; export const gewijzigd = () => { teller++; return save(); };
 export async function laadFoto(p) { if (p.blob && !url[p.blob]) { const b = await get(p.blob); if (b) url[p.blob] = URL.createObjectURL(b); } }
 export async function bewaarFoto(p, r) { const k = 'b' + uid(), oud = p.blob; await put(k, r.blob); url[k] = URL.createObjectURL(r.blob); p.blob = k; p.hex = r.hex; if (oud) wisFoto(oud); }
 export async function zetFoto(k, b) { await put(k, b); if (url[k]) URL.revokeObjectURL(url[k]); url[k] = URL.createObjectURL(b); }
 export function wisFoto(k) { del(k).catch(() => {}); if (url[k]) { URL.revokeObjectURL(url[k]); delete url[k]; } }
 /** Leest een kast; bij de eerste keer versie 2 blijft de oude versie als reserve staan. */
-export async function lees(w) {
-  const o = await get(w.k); if (o && o.v !== 2) await put('reserve-v1:' + w.id, o);
-  return migreer(o, w);
+export async function lees() {
+  const o = await get(CONFIG.opslag); if (o && o.v !== 2) await put('reserve-v1:' + CONFIG.id, o);
+  return migreer(o);
 }
 
 /* ---------- dragen ---------- */
@@ -99,6 +101,18 @@ export function draagStuk(id) {
   const d = day(), S = st.S, i = S.wearLogs.findIndex(l => l.date === d && !l.outfit && l.items[0] === id);
   if (i >= 0) S.wearLogs.splice(i, 1); else S.wearLogs.push({ id: uid(), date: d, items: [id], outfit: null });
   telDragen(); gewijzigd(); return i < 0;
+}
+
+/* ---------- vervangen ---------- */
+/** Haalt een stuk uit de kast en bewaart het in het archief. Met `nieuw` neemt dat stuk de plek over in outfits en reizen. */
+export function archiveer(oud, nieuw) {
+  const S = st.S; S.items = S.items.filter(p => p !== oud); oud.gearchiveerd = day(); oud.verv = null; S.archief.unshift(oud);
+  if (nieuw) {
+    const wissel = ids => { for (const s in ids) if (ids[s] === oud.id) ids[s] = nieuw.id; }, sleutel = i => [i.top, i.laag || '-', i.broek, i.schoen].join('|');
+    for (const o of S.outfits) { wissel(o.ids); o.k = sleutel(o.ids); } S.outfits = S.outfits.filter((o, i, a) => a.findIndex(x => x.k === o.k) === i);
+    for (const t of S.trips) { for (const d of t.dagen) { wissel(d.ids); d.k = sleutel(d.ids); } for (const x of t.lijst) if (x.id === oud.id) { x.id = nieuw.id; x.ok = false; } t.lijst = t.lijst.filter((x, i, a) => a.findIndex(y => y.id === x.id) === i); }
+  }
+  gewijzigd();
 }
 
 /* ---------- schermen ---------- */
